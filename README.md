@@ -1,427 +1,193 @@
-# Industrial Surface Defect Classification
+# Explainable Steel Surface Defect Classification with ResNet18 and Grad-CAM
 
-This repository compares a small convolutional neural network with a ResNet18
-transfer-learning baseline for classifying six hot-rolled steel surface defects
-from the NEU-DET dataset.
+**EEB532 Pattern Recognition · Final Project · Topic 2**  
+**Student:** Ierenne Novendah · **Student ID:** 1148906  
+**Tools:** Python · PyTorch · Torchvision · Google Colab
 
-In the current recorded run, the baseline CNN reached `0.8861` validation
-accuracy and `0.8841` macro F1. The frozen-backbone ResNet18 reached `0.9139`
-validation accuracy and `0.9081` macro F1. That is a measurable improvement, but
-the class-level report still exposes an important weakness: ResNet18 recall for
-`inclusion` is only `0.60`.
+[Overview](#01-overview) · [Research questions](#02-research-questions) · [Dataset](#03-dataset) · [Methodology](#04-methodology) · [Results & figures](#05-results--figures) · [Discussion](#06-discussion) · [What I learned](#07-what-i-learned) · [Conclusion](#08-conclusion) · [Reproduce](#09-reproduce) · [References](#10-references)
 
-| Model | Selected epoch | Validation accuracy | Macro F1 |
-|---|---:|---:|---:|
-| Baseline CNN | 14 | 0.8861 | 0.8841 |
-| ResNet18 transfer learning | 10 | 0.9139 | 0.9081 |
+## Final Project Report
 
-![Selected-checkpoint model comparison](results/model_comparison.png)
+**Interactive report:** [https://ierenne.github.io/industrial-surface-defect-classification/](https://ierenne.github.io/industrial-surface-defect-classification/)
 
-The project is an image-classification baseline for one provided validation
-split. It is not a production inspection system, and the reported validation
-scores are not independent test-set estimates.
+**Report files and project materials:**
+- [Final report (PDF)](Final%20Project%20Report/Final_Project_Report.pdf)
+- [Presentation files](presentation/)
+- [Colab notebook](Steel_Defect_GradCAM_Project.ipynb)
+- [Source code](Code/steel_defect_gradcam_project.py)
+- [Experimental results (figures)](Image/)
+- [Experimental summaries (CSV)](Experiment%20Results/)
 
-## Dataset and task
+## 01 Overview
 
-The experiments use the
-[NEU surface defect database](https://faculty.neu.edu.cn/songkechen/zh_CN/zhym/263269/list/index.htm).
-NEU-DET contains 1,800 grayscale images covering six defect classes:
+Steel surface inspection requires distinguishing defects with similar textures. This project uses an ImageNet-pretrained ResNet18 to classify six NEU-DET steel surface defect categories and applies Grad-CAM to examine image regions contributing to each prediction. The work builds on the [original industrial surface defect classification repository](https://github.com/amirhossein-sadeghi2003/industrial-surface-defect-classification), while extending the visual explanations and adding controlled training-parameter comparisons.
 
-- `crazing`
-- `inclusion`
-- `patches`
-- `pitted_surface`
-- `rolled-in_scale`
-- `scratches`
+The original ResNet18 model achieved **91.39% validation accuracy**, versus **88.61%** for the baseline CNN. In the additional learning-rate experiment, `0.001` gave the highest observed validation accuracy (**94.44%**) among the three tested rates. These are **validation**, not independent test, results.
 
-This repository uses 240 images per class for training and 60 per class for
-validation:
+## 02 Research questions
+
+1. How well does ResNet18 classify six steel surface defect categories compared with the baseline CNN?
+2. How do Grad-CAM explanations differ when the target layer changes from ResNet18 Layer3 to Layer4?
+3. How do learning rate, number of epochs, and batch size affect ResNet18 validation performance?
+
+## 03 Dataset
+
+The [NEU Surface Defect Database (NEU-DET)](https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database) contains **1,800 grayscale images** covering six classes: `crazing`, `inclusion`, `patches`, `pitted_surface`, `rolled-in_scale`, and `scratches`.
 
 | Split | Images | Images per class |
 |---|---:|---:|
-| Train | 1,440 | 240 |
-| Validation | 360 | 60 |
+| Training (80%) | 1,440 | 240 |
+| Validation (20%) | 360 | 60 |
 | Total | 1,800 | 300 |
 
-The raw dataset is not redistributed. Place it locally using this layout:
+No independent test set was included in the recorded experiments. The task is image classification; defect boundary annotations were not used.
 
-```text
-data/raw/NEU-DET/
-├── train/
-│   └── images/
-│       ├── crazing/
-│       ├── inclusion/
-│       ├── patches/
-│       ├── pitted_surface/
-│       ├── rolled-in_scale/
-│       └── scratches/
-└── validation/
-    └── images/
-        ├── crazing/
-        ├── inclusion/
-        ├── patches/
-        ├── pitted_surface/
-        ├── rolled-in_scale/
-        └── scratches/
-```
+![Representative NEU-DET samples](Image/sample_defect_images.png)
 
-The detection annotations distributed with NEU-DET are not used; the current
-task is image-level classification only.
+*Figure 1. Examples from the six defect categories.*
 
-Dataset reference:
+## 04 Methodology
 
-> K. Song and Y. Yan, “A noise robust method based on completed local binary
-> patterns for hot-rolled steel strip surface defects,” *Applied Surface
-> Science*, vol. 285, pp. 858–864, 2013.
-> [doi:10.1016/j.apsusc.2013.09.002](https://doi.org/10.1016/j.apsusc.2013.09.002)
+The baseline CNN is trained from scratch on grayscale images. The ResNet18 model uses an ImageNet-pretrained backbone with its feature extractor frozen; the final fully connected layer is replaced by a six-class classification head.
 
-## Models
+| Setting | Original ResNet18 configuration |
+|---|---|
+| Input | 224 × 224 pixels, three channels |
+| Preprocessing | Resize, ImageNet normalization; training augmentation |
+| Optimizer / loss | Adam / CrossEntropyLoss |
+| Learning rate | 0.0001 |
+| Batch size | 16 |
+| Training | 10 epochs |
+| Grad-CAM target layers | `layer3[-1]` (14 × 14); `layer4[-1]` (7 × 7) |
 
-### Baseline CNN
+For the Grad-CAM comparison, the input images, trained checkpoint, predicted classes, and confidence scores remain the same; only the target convolutional layer is changed. Additional learning-rate and batch-size trials start from fresh models, while the epoch comparison takes snapshots from one 20-epoch run.
 
-The baseline is trained from scratch on `128 × 128` grayscale images. It uses
-three convolution and max-pooling blocks followed by dropout and a two-layer
-classifier.
+## 05 Results & figures
 
-### ResNet18 transfer learning
+### Model performance
 
-The transfer-learning model converts each image to three channels, resizes it to
-`224 × 224`, and applies ImageNet normalization. ResNet18 backbone weights and
-BatchNorm running statistics remain frozen; only the replacement six-class
-classification head is optimized.
+| Model | Selected epoch | Validation accuracy | Macro F1 |
+|---|---:|---:|---:|
+| Baseline CNN | 14 | 88.61% | 0.8841 |
+| ResNet18 | 10 | **91.39%** | **0.9081** |
 
-The pretrained weights are downloaded automatically by torchvision on the first
-run.
+![Baseline CNN training curves](Image/baseline_cnn_training_curves.png)
 
-## Evaluation workflow
+*Figure 2. Baseline CNN training and validation curves.*
 
-Both training scripts use validation accuracy for checkpoint selection. After
-training, each script reloads its highest-accuracy checkpoint. The reported
-metrics and confusion matrix are generated from that selected model, while the
-history table and training curves cover the complete run:
+![ResNet18 learning curves](Image/resnet18_training_curves.png)
 
-- validation accuracy and macro F1 in a JSON metrics file;
-- per-epoch loss and accuracy in a CSV history file;
-- a confusion matrix;
-- training curves.
+*Figure 3. ResNet18 learning curves.*
 
-`src/create_model_comparison.py` reads those JSON files instead of embedding
-result values in source code. Exact values for a regenerated run are stored in:
+![Model comparison](Image/model_comparison.png)
 
-```text
-results/baseline_cnn_metrics.json
-results/resnet18_metrics.json
-results/model_comparison.csv
-```
+*Figure 4. Comparison of selected-checkpoint validation metrics.*
 
-Because the same validation split is used for checkpoint selection and reporting,
-these values should be read as development-set results. A separate untouched
-test set or repeated cross-validation would be needed for a stronger estimate of
-generalization.
+![ResNet18 confusion matrix](Image/resnet18_confusion_matrix.png)
 
-## Visual results
+*Figure 5. ResNet18 validation confusion matrix. Only 36 of 60 inclusion samples were correctly classified.*
 
-### Confusion matrices
+### Prediction examples and Grad-CAM
 
-![Baseline CNN confusion matrix](results/baseline_cnn_confusion_matrix.png)
+[Open the full prediction examples](Image/prediction_examples_resnet18.png)
 
-![ResNet18 confusion matrix](results/resnet18_confusion_matrix.png)
+![ResNet18 prediction examples](Image/prediction_examples_resnet18.png)
 
-The committed run shows that `inclusion` and `pitted_surface` are frequent sources
-of confusion. ResNet18 improves some of those cases but introduces other
-tradeoffs, so the transfer-learning baseline is not uniformly better across
-classes.
+*Figure 6. Twelve selected validation predictions, including two inclusion images misclassified as pitted surface. These examples are illustrative and not a separate test set.*
 
-### Prediction examples
+![Original Grad-CAM examples](Image/gradcam_resnet18_examples.png)
 
-![ResNet18 validation predictions](results/prediction_examples_resnet18.png)
+*Figure 7. Original Grad-CAM visualization with one image per class.*
 
-The prediction grid uses a small balanced subset of validation images and includes
-both correct and incorrect examples. It is qualitative evidence, not an additional
-evaluation split.
+[Open the full 12-image Grad-CAM visualization](Image/gradcam_resnet18_12_examples.png)
 
-### Grad-CAM Examples
+![Extended Grad-CAM visualization](Image/gradcam_resnet18_12_examples.png)
 
-Grad-CAM was used to visualize the image regions that contributed
-to ResNet18 classification predictions.
+*Figure 8. Extended Grad-CAM visualization with two images per class (12 images).* 
 
-The original implementation provides one example per defect class.
+[Open the full Layer3 versus Layer4 comparison](Image/gradcam_layer3_vs_layer4.png)
 
-![Original Grad-CAM Examples](results/gradcam_resnet18_examples.png)
+![Grad-CAM Layer3 versus Layer4](Image/gradcam_layer3_vs_layer4.png)
 
-### Extended Grad-CAM Visualization: 12 Examples
+*Figure 9. Grad-CAM heatmaps and overlays for the same 12 images, comparing Layer3 and Layer4.*
 
-The visualization script was modified to generate two examples
-from each of the six steel surface defect categories, resulting
-in 12 Grad-CAM visualizations.
+### Experiment A: Learning rate
 
-![Extended Grad-CAM Visualization](results/gradcam_resnet18_12_examples.png)
+| Learning rate | Best epoch | Validation accuracy | Macro F1 |
+|---|---:|---:|---:|
+| 0.00001 | 10 | 50.00% | 0.4386 |
+| 0.0001 | 10 | 91.39% | 0.9081 |
+| **0.001** | **9** | **94.44%** | **0.9411** |
 
-The extended visualization allows additional qualitative
-observations across images belonging to the same defect class.
+![Learning rate comparison](Image/learning_rate_comparison.png)
 
-The examples show that the model correctly classifies the
-selected crazing, patches, pitted surface, rolled-in scale,
-and scratches images. However, both selected inclusion images
-are incorrectly classified as pitted surface.
+*Figure 10. Validation accuracy and loss at three learning rates.*  
+[Learning rate results (CSV)](Experiment%20Results/learning_rate_summary.csv)
 
-These observations highlight the importance of examining
-individual predictions in addition to overall classification
-performance.
+### Experiment B: Number of epochs
 
-Grad-CAM heatmaps indicate regions contributing to model
-predictions, but they do not provide a quantitative measure
-of defect localization accuracy.
-
-## Reproduce the workflow
-
-Create an environment and install the direct dependencies:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
-
-After placing the dataset in the expected layout, run:
-
-```bash
-python src/inspect_dataset.py
-python src/train_baseline_cnn.py
-python src/train_resnet18.py
-python src/create_model_comparison.py
-python src/create_prediction_examples.py
-python src/create_gradcam_examples.py
-```
-
-The training scripts save checkpoints under `models/`; this directory and the
-raw dataset are ignored by Git. Generated tables and figures under `results/`
-are the public evidence for the committed experiment.
-
-PyTorch installation can depend on the operating system and accelerator. For a
-CUDA-specific setup, use the command generated by the
-[official PyTorch installer](https://pytorch.org/get-started/locally/) before
-installing the remaining requirements.
-
-### Reproduce the Extended Grad-CAM Experiment
-
-To reproduce the extended visualization, open:
-
-`src/create_gradcam_examples.py`
-
-Set:
-
-`EXAMPLES_PER_CLASS = 2`
-
-Update the output filename to:
-
-`gradcam_resnet18_12_examples.png`
-
-Then run:
-
-`python src/create_gradcam_examples.py`
-
-The generated visualization will be saved in the
-`results/` directory.
-
-## Repository structure
-
-```text
-industrial-surface-defect-classification/
-├── data/raw/                    # local NEU-DET files; not tracked
-├── models/                      # generated checkpoints; not tracked
-├── results/                     # committed metrics and visual evidence
-├── src/
-│   ├── inspect_dataset.py
-│   ├── train_baseline_cnn.py
-│   ├── train_resnet18.py
-│   ├── create_model_comparison.py
-│   ├── create_prediction_examples.py
-│   └── create_gradcam_examples.py
-├── LICENSE
-├── README.md
-└── requirements.txt
-```
-
-### Additional Experimental Outputs
-
-The following visualization was generated as part of the
-student project extension:
-
-- `results/gradcam_resnet18_12_examples.png`:
-  Extended Grad-CAM visualization containing two examples
-  per defect category.
-
-The original Grad-CAM visualization remains available at:
-
-- `results/gradcam_resnet18_examples.png`
-
-Experimental metrics, confusion matrices, and training
-curves are stored in the `results/` directory.
-
-## Limitations
-
-- The dataset is small and contains only one steel-surface image domain.
-- The validation split is reused for model selection and reporting.
-- No untouched test set, repeated split, or cross-dataset evaluation is included.
-- Only image-level classification is evaluated; defect localization is not.
-- ResNet18 is used as a frozen-backbone baseline rather than a fine-tuned model.
-- Grad-CAM covers a small qualitative subset and is not a reliability guarantee.
-- Deployment latency, memory use, calibration, and behavior under lighting or
-  camera shift have not been measured.
-
-The next meaningful experiment would be an independent evaluation protocol or
-controlled partial fine-tuning with the same split and reporting rules—not more
-presentation-only output.
-
-## Student Project Extension: Explainable Steel Surface Defect Classification
-
-### Project Objective
-
-This student project explores Explainable Artificial Intelligence (XAI) for steel surface defect classification using ResNet18 and Gradient-weighted Class Activation Mapping (Grad-CAM).
-
-The primary objective is to investigate how Grad-CAM visualizations help interpret image classification predictions and identify possible classification errors across different steel surface defect categories.
-
-### Experimental Setup
-
-The project uses the NEU Surface Defect Database, containing 1,800 grayscale images distributed equally across six defect categories.
-
-The original repository provides two classification models: a baseline CNN and a ResNet18 transfer-learning model.
-
-The experiments use 1,440 training images and 360 validation images.
-
-### Model Performance
-
-The recorded model evaluation results are summarized below:
-
-| Model | Validation Accuracy | Macro F1 |
+| Epoch | Validation accuracy | Validation loss |
 |---|---:|---:|
-| Baseline CNN | 88.61% | 0.8841 |
-| ResNet18 | 91.39% | 0.9081 |
+| 5 | 90.28% | 0.8789 |
+| 10 | 91.39% | 0.5885 |
+| 20 | 91.67% | 0.3909 |
 
-ResNet18 achieves a higher validation accuracy than the baseline CNN by approximately 2.78 percentage points.
+![Epoch comparison](Image/epoch_comparison.png)
 
-However, the confusion matrix reveals that the classification performance varies across defect categories. In particular, inclusion remains challenging, with only 36 out of 60 validation images correctly classified by ResNet18.
+*Figure 11. Training and validation curves over 20 epochs, highlighting epochs 5, 10 and 20.*  
+[Epoch results (CSV)](Experiment%20Results/epoch_comparison_summary.csv)
 
-### Additional Grad-CAM Experiment
+### Experiment C: Batch size
 
-The Grad-CAM visualization was extended from one image per class to two images per class, producing 12 examples across the six defect categories.
+| Batch size | Best validation accuracy |
+|---|---:|
+| 8 | **91.67%** |
+| 16 | 91.39% |
+| 32 | 91.39% |
 
-The additional examples allow qualitative comparison of activation patterns among different images belonging to the same defect category.
+![Batch size comparison](Image/batch_size_comparison.png)
 
-The visualizations demonstrate both correct and incorrect classification cases. In particular, two selected inclusion images are misclassified as pitted surface, illustrating the model's difficulty distinguishing certain defect textures.
+*Figure 12. Validation accuracy across batch sizes 8, 16 and 32.*  
+[Batch size results (CSV)](Experiment%20Results/batch_size_summary.csv)
 
-### Key Findings
+## 06 Discussion
 
-1. ResNet18 achieves higher overall validation accuracy than the baseline CNN.
-2. Classification performance differs across the six steel surface defect categories.
-3. Inclusion is one of the most challenging categories for ResNet18.
-4. Grad-CAM provides visual information about the regions contributing to classification predictions.
-5. Examining multiple examples helps reveal variations in model attention and classification behavior.
+The original ResNet18 outperformed the baseline CNN overall, but the confusion matrix shows a weakness for the inclusion category: some inclusion samples were mistaken for pitted surface and scratches. The 12 selected prediction examples reinforce why accuracy should be considered alongside class-specific errors.
 
-### Limitations and Future Work
+Layer3 typically produced more detailed, fragmented Grad-CAM activations; Layer4 showed smoother, broader regions. These maps indicate regions contributing to a class score, not ground-truth defect locations. Without localization labels, neither layer can be declared more accurate at detecting defect boundaries.
 
-The additional Grad-CAM analysis is qualitative and does not establish quantitative localization accuracy.
+The learning-rate experiment produced the clearest performance difference, with `0.001` performing best among the tested settings. Increasing epochs beyond 10 yielded only a small gain in validation accuracy, and batch-size differences were modest. These findings are limited to the given data split and experimental settings.
 
-The evaluation also relies on a validation dataset used during checkpoint selection rather than an independent test dataset.
+## 07 What I learned
 
-Future work could extend the current Layer3 and Layer4 comparison through quantitative localization evaluation using ground-truth defect annotations, additional convolutional layers, and independent test datasets.
+Working with the original PyTorch repository helped me understand transfer learning, training curves, confusion matrices, and how Grad-CAM relates feature-map activations to a classification decision. My individual extensions include producing **12 Grad-CAM examples**, comparing **Layer3 and Layer4**, and testing **learning rate, epochs, and batch size** in Google Colab. The original model training pipeline and baseline code are credited to the source repository.
 
-### Original Repository and Acknowledgment
+## 08 Conclusion
 
-This student project builds upon the original Industrial Surface Defect Classification repository developed by amirhossein-sadeghi2003.
+ResNet18 achieved 91.39% validation accuracy on the six-class NEU-DET task, compared with 88.61% for the baseline CNN. Grad-CAM provided qualitative explanations that changed with the selected convolutional layer. Among the tested hyperparameters, learning rate had the strongest observed effect on validation performance.
 
-Original repository:
+The evaluation has important limitations: the validation set was used for model selection, no untouched test set was available, and the selected Grad-CAM examples were not quantitatively evaluated against defect-location annotations.
 
-https://github.com/amirhossein-sadeghi2003/industrial-surface-defect-classification
+## 09 Reproduce
 
-The original implementation, model training procedures, and supporting code are acknowledged. The extended Grad-CAM visualization is documented as an additional student experiment.
+1. Download the dataset from [Kaggle](https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database).
+2. Install dependencies listed in [`requirements.txt`](requirements.txt).
+3. Use the data layout documented in the [original repository](https://github.com/amirhossein-sadeghi2003/industrial-surface-defect-classification); training and validation contain six class folders under `data/raw/NEU-DET/`.
+4. Run the original training scripts under [`src/`](src/) or follow the cells in [the project notebook](Steel_Defect_GradCAM_Project.ipynb).
+5. Use the student extension for [Layer3 versus Layer4](src/compare_gradcam_layers.py) and the notebook's additional hyperparameter experiments.
+6. Inspect the outputs in [`results/`](results/), [`Image/`](Image/) and [`Experiment Results/`](Experiment%20Results/).
 
-## Additional Experiment: Grad-CAM Comparison Between ResNet18 Layer3 and Layer4
+The raw NEU-DET dataset and trained checkpoint may need to be downloaded or regenerated; they are not included automatically in this README.
 
-### Objective
+## 10 References
 
-This experiment investigates how different convolutional layers influence Grad-CAM explanations in ResNet18-based steel surface defect classification.
+1. He, K., Zhang, X., Ren, S., & Sun, J. (2016). [Deep Residual Learning for Image Recognition](https://openaccess.thecvf.com/content_cvpr_2016/html/He_Deep_Residual_Learning_CVPR_2016_paper.html). *CVPR*.
+2. Selvaraju, R. R., et al. (2017). [Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization](https://openaccess.thecvf.com/content_ICCV_2017/html/Selvaraju_Grad-CAM_Visual_Explanations_ICCV_2017_paper.html). *ICCV*.
+3. Chattopadhyay, A., et al. (2018). [Grad-CAM++: Generalized Gradient-Based Visual Explanations for Deep Convolutional Networks](https://arxiv.org/abs/1710.11063). *WACV*. Discussed as related work, not implemented in this project.
+4. Song, K., & Yan, Y. (2013). [A noise robust method based on completed local binary patterns for hot-rolled steel strip surface defects](https://doi.org/10.1016/j.apsusc.2013.09.002). *Applied Surface Science*, 285, 858–864.
+5. [NEU-DET dataset (Kaggle)](https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database).
+6. [Original Industrial Surface Defect Classification repository](https://github.com/amirhossein-sadeghi2003/industrial-surface-defect-classification).
 
-The purpose is to compare the spatial activation patterns produced by two different feature extraction stages of the same trained model.
+---
 
-### Experimental Setup
-
-The experiment uses the previously trained ResNet18 checkpoint and the NEU-DET validation dataset.
-
-Two images are selected from each of the six defect classes, resulting in 12 validation images.
-
-Grad-CAM is generated using two target layers:
-
-- Layer3: `model.layer3[-1]`
-- Layer4: `model.layer4[-1]`
-
-The model checkpoint, input images, preprocessing, predicted classes, and model parameters remain unchanged.
-
-Only the target convolutional layer used for Grad-CAM visualization is modified.
-
-### Visualization Results
-
-![Grad-CAM Layer3 vs Layer4](results/gradcam_layer3_vs_layer4.png)
-
-The visualization compares the original images, Grad-CAM heatmaps, and overlay images generated from Layer3 and Layer4.
-
-### Analysis and Interpretation
-
-The Grad-CAM comparison revealed noticeable differences in the spatial activation patterns generated by ResNet18 Layer3 and Layer4. Layer3 generally produced more detailed and fragmented activation regions, whereas Layer4 generated smoother and broader activation patterns. These differences are consistent with the spatial resolutions of the two layers, with Layer3 producing 14 × 14 feature maps and Layer4 producing 7 × 7 feature maps for a 224 × 224 input image.
-
-For the **patches** category, Layer3 highlighted smaller regions within the visible dark surface defects, while Layer4 emphasized broader areas covering substantial portions of the defect patterns. Similarly, for the **scratches** category, Layer3 showed several activations along the horizontal scratch structures, whereas Layer4 produced more spatially extensive activation regions that did not always closely follow the visible scratches.
-
-For **crazing**, **pitted surface**, and **rolled-in scale**, Layer3 generally displayed multiple localized activation regions, while Layer4 showed smoother and less fragmented responses. These observations suggest that the target convolutional layer influences the spatial granularity of Grad-CAM explanations.
-
-Among the 12 selected validation images, **10 were correctly classified and two were incorrectly classified**. Both incorrectly classified images belonged to the **inclusion** category and were predicted as **pitted surface**, with confidence scores of approximately 0.30 and 0.45. Layer3 generated several localized activations, whereas Layer4 highlighted broader regions, including portions near the image boundaries.
-
-Importantly, changing the Grad-CAM target layer did not change the predicted classes or confidence scores because the same trained ResNet18 checkpoint and input images were used. The experiment therefore demonstrates that selecting different convolutional layers affects the visual explanations rather than the classification decisions themselves.
-
-Overall, Layer3 provided more spatially detailed activation patterns, while Layer4 produced smoother and broader responses. However, higher spatial resolution does not necessarily indicate better explanation quality or more accurate defect localization. Without ground-truth localization evaluation, neither layer can be considered definitively superior.
-
-#### Summary of Class-Specific Observations
-
-| Defect Class | Layer3 Grad-CAM | Layer4 Grad-CAM | Selected Predictions |
-|---|---|---|---|
-| Crazing | Fragmented activations across the surface | Smoother, more concentrated regions | 2 correct |
-| Inclusion | Several localized responses, including edge regions | Broader responses, partly near image boundaries | 2 incorrect |
-| Patches | Smaller activations around visible dark defects | Broader activation covering major defect regions | 2 correct |
-| Pitted Surface | Multiple localized responses near surface irregularities | Smoother and more extensive activation regions | 2 correct |
-| Rolled-in Scale | Scattered and fragmented responses | Broader and less fragmented activations | 2 correct |
-| Scratches | Activations partly following horizontal scratch patterns | Broader responses not always aligned with scratches | 2 correct |
-
-**Note:** These observations are based on 12 selected validation
-images and represent qualitative comparisons rather than
-quantitative defect localization performance.
-
-### Reproducing the Experiment
-
-After preparing the dataset, installing the required Python packages, and restoring the trained ResNet18 checkpoint, run:
-
-`python src/compare_gradcam_layers.py`
-
-The experiment generates:
-
-- `results/gradcam_layer3_vs_layer4.png`
-- `results/gradcam_layer_comparison.csv`
-
-### Limitations
-
-The comparison is based on a small qualitative subset of validation images.
-
-Grad-CAM visualizations are not ground-truth defect segmentation masks. Therefore, the experiment does not establish which target layer provides more accurate defect localization.
-
-The normalized high-activation fractions are descriptive indicators rather than quantitative measures of explanation quality.
-
-### Contribution
-
-This experiment extends the original repository by introducing a controlled comparison of Grad-CAM explanations at two different ResNet18 convolutional layers.
-
-It provides additional qualitative evidence about how feature extraction depth influences the visual interpretation of steel surface defect predictions.
-
-## License
-
-The repository code is available under the MIT License. The NEU-DET dataset is
-not included and remains subject to its original distribution terms.
+**Acknowledgment:** The baseline CNN, ResNet18 training workflow, and initial Grad-CAM implementation are based on the original public repository. The extended Grad-CAM and hyperparameter analyses are student project additions.
