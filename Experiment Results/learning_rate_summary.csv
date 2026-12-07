@@ -1,0 +1,4 @@
+learning_rate,best_epoch,validation_accuracy,macro_f1,validation_loss
+0.00001,10,0.5,0.438644,1.5546
+0.0001,10,0.9138888889,0.9081148916,0.5885
+0.001,9,0.9444444444,0.941098,0.1836
