@@ -184,9 +184,8 @@ The raw NEU-DET dataset and trained checkpoint may need to be downloaded or rege
 1. He, K., Zhang, X., Ren, S., & Sun, J. (2016). [Deep Residual Learning for Image Recognition](https://openaccess.thecvf.com/content_cvpr_2016/html/He_Deep_Residual_Learning_CVPR_2016_paper.html). *CVPR*.
 2. Selvaraju, R. R., et al. (2017). [Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization](https://openaccess.thecvf.com/content_ICCV_2017/html/Selvaraju_Grad-CAM_Visual_Explanations_ICCV_2017_paper.html). *ICCV*.
 3. Chattopadhyay, A., et al. (2018). [Grad-CAM++: Generalized Gradient-Based Visual Explanations for Deep Convolutional Networks](https://arxiv.org/abs/1710.11063). *WACV*. Discussed as related work, not implemented in this project.
-4. Song, K., & Yan, Y. (2013). [A noise robust method based on completed local binary patterns for hot-rolled steel strip surface defects](https://doi.org/10.1016/j.apsusc.2013.09.002). *Applied Surface Science*, 285, 858–864.
-5. [NEU-DET dataset (Kaggle)](https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database).
-6. [Original Industrial Surface Defect Classification repository](https://github.com/amirhossein-sadeghi2003/industrial-surface-defect-classification).
+4. [NEU-DET dataset (Kaggle)](https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database).
+5. [Original Industrial Surface Defect Classification repository](https://github.com/amirhossein-sadeghi2003/industrial-surface-defect-classification).
 
 ---
 
