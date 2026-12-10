@@ -181,9 +181,9 @@ The raw NEU-DET dataset and trained checkpoint may need to be downloaded or rege
 
 ## 10 References
 
-1. He, K., Zhang, X., Ren, S., & Sun, J. (2016). [Deep Residual Learning for Image Recognition](https://openaccess.thecvf.com/content_cvpr_2016/html/He_Deep_Residual_Learning_CVPR_2016_paper.html). *CVPR*.
-2. Selvaraju, R. R., et al. (2017). [Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization](https://openaccess.thecvf.com/content_ICCV_2017/html/Selvaraju_Grad-CAM_Visual_Explanations_ICCV_2017_paper.html). *ICCV*.
-3. Chattopadhyay, A., et al. (2018). [Grad-CAM++: Generalized Gradient-Based Visual Explanations for Deep Convolutional Networks](https://arxiv.org/abs/1710.11063). *WACV*. Discussed as related work, not implemented in this project.
+1. He, K., Zhang, X., Ren, S., & Sun, J. (2016). [Deep Residual Learning for Image Recognition](https://ieeexplore.ieee.org/document/7780459). Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), 770–778.
+2. Selvaraju, R. R., et al. (2017). [Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization](https://ieeexplore.ieee.org/document/8237336). Proceedings of the IEEE International Conference on Computer Vision (ICCV).
+3. Chattopadhyay, A., et al. (2018). [Grad-CAM++: Generalized Gradient-Based Visual Explanations for Deep Convolutional Networks](https://ieeexplore.ieee.org/abstract/document/8354201/authors). IEEE Winter Conference on Applications of Computer Vision (WACV). Discussed as related work, not implemented in this project.
 4. [NEU-DET dataset (Kaggle)](https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database).
 5. [Original Industrial Surface Defect Classification repository](https://github.com/amirhossein-sadeghi2003/industrial-surface-defect-classification).
 
