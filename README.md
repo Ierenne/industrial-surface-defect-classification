@@ -2,7 +2,7 @@
 
 **EEB532 Pattern Recognition · Final Project · Topic 2**  
 **Student:** Ierenne Novendah · **Student ID:** 1148906  
-**Tools:** Python · PyTorch · Torchvision · Google Colab
+**Tools:** PyTorch · Torchvision · Google Colab
 
 [Overview](#01-overview) · [Research questions](#02-research-questions) · [Dataset](#03-dataset) · [Methodology](#04-methodology) · [Results & figures](#05-results--figures) · [Discussion](#06-discussion) · [What I learned](#07-what-i-learned) · [Conclusion](#08-conclusion) · [Reproduce](#09-reproduce) · [References](#10-references)
 
